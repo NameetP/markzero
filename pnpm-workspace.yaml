@@ -1,0 +1,7 @@
+ignoredBuiltDependencies:
+  - '@clerk/shared'
+  - '@prisma/engines'
+  - better-sqlite3
+  - prisma
+  - sharp
+  - unrs-resolver

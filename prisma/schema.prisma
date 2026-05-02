@@ -1,0 +1,131 @@
+// MarkZero — Prisma schema
+// Mirrors ARCHITECTURE.md exactly. SQLite for MVP.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Plan {
+  FREE
+  PRO
+  CONCIERGE
+}
+
+enum SecurityType {
+  COMMON_STOCK
+  PREFERRED_STOCK
+  SAFE
+  CONVERTIBLE_NOTE
+  LLC_INTEREST
+  OTHER
+}
+
+enum PositionStatus {
+  ACTIVE
+  DEAD
+  DISPOSED
+  EXITED
+}
+
+enum HealthClassification {
+  ALIVE
+  ZOMBIE
+  DYING
+  DEAD
+  UNKNOWN
+}
+
+enum TaxTreatment {
+  SECTION_165G
+  SECTION_1244
+  SECTION_1202_QSBS
+  SECTION_1001
+  MANUAL_REVIEW
+  NONE
+}
+
+model User {
+  id               String     @id @default(cuid())
+  clerkId          String     @unique
+  email            String     @unique
+  plan             Plan       @default(FREE)
+  taxReminderOptIn Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  positions        Position[]
+  auditLogs        AuditLog[]
+}
+
+model Position {
+  id                   String               @id @default(cuid())
+  userId               String
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName          String
+  ticker               String?
+  securityType         SecurityType
+  sharesOrUnits        Float
+  costBasis            Float
+  acquisitionDate      DateTime
+  status               PositionStatus       @default(ACTIVE)
+  lastValuation        Float?
+  lastFundingDate      DateTime?
+  founderActive        Boolean              @default(true)
+  websiteAlive         Boolean              @default(true)
+  bankruptcyFiled      Boolean              @default(false)
+  deadOnDate           DateTime?
+  dissolutionEvidence  String?
+  qsbsEligible         Boolean              @default(false)
+  ordinaryLossEligible Boolean              @default(false)
+  notes                String?
+  healthClassification HealthClassification @default(UNKNOWN)
+  taxTreatment         TaxTreatment         @default(NONE)
+  classifications      ClassificationRule[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  deletedAt            DateTime?
+
+  @@index([userId, deletedAt])
+}
+
+model ClassificationRule {
+  id           String   @id @default(cuid())
+  positionId   String
+  position     Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  classifier   String
+  ruleApplied  String
+  output       String
+  confidence   Float
+  reasoning    String
+  inputsJson   String
+  classifiedAt DateTime @default(now())
+
+  @@index([positionId, classifier])
+}
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String
+  plan      Plan
+  source    String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
